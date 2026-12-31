@@ -36,6 +36,12 @@ const W = { // szablony: domyślne parametry i etapy
       o.push({ id: 'ref', n: 'Poleć ING', sub: 'Dodatek', od: null, do: null, kw: 100, wyp: null, z: [{ k: 'ok', l: 'Warunki polecenia spełnione', op: 'Osobny regulamin programu poleceń.' }] });
       o.push({ id: 'onet', n: 'Onet Premium na 12 miesięcy', sub: 'Dodatek', od: null, do: '2027-06-30', kw: 0, wyp: null, z: [{ k: 'ok', l: 'Kod aktywowany', op: 'Na premium.onet.pl/ing.' }] });
       return o; } },
+  pekao: { bank: 'Pekao', nazwa: 'Polecaj Pekao', kolor: '#D0202E', info: 'Nagroda należy się dopiero, gdy osoba polecona też spełni swoje warunki.',
+    etapy: () => [{ id: 'e1', n: 'Program poleceń', sub: 'Nagroda', od: '2026-10-05', do: '2027-01-31', kw: 100, wyp: null, z: [
+      { k: 'txn', t: 'ile', cel: 10, l: 'Transakcje kartą debetową', op: 'Bezgotówkowe, kartą do Twojego konta.' },
+      { k: 'login', l: 'Logowanie do PeoPay', op: 'Wystarczy jedno.' },
+      { k: 'polec', l: 'Osoba polecona spełniła warunki', op: 'Konto z Twoim kodem, 10 płatności kartą i logowanie do PeoPay.' },
+      { k: 'zgody', b: 1, l: 'Zgoda marketingowa utrzymana', op: 'Na informacje handlowe drogą elektroniczną.' }] }] },
   wlasna: { bank: '', nazwa: '', kolor: '#4F6BD8', info: '',
     etapy: q => { const o = [];
       if (q.jKw > 0) o.push({ id: 'start', n: 'Premia jednorazowa', sub: '', od: q.start + '-01', do: q.jDo || eom(q.start), kw: q.jKw, wyp: null, z: (q.jWar || ['Warunki spełnione']).map((l, i) => ({ k: 'w' + i, l })) });

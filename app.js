@@ -1,5 +1,5 @@
 'use strict';
-const P = Promo, WER = 3, KL = 'promocje', $ = q => document.querySelector(q);
+const P = Promo, WER = 4, KL = 'promocje', $ = q => document.querySelector(q);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = x => x.toLocaleString('pl-PL', { maximumFractionDigits: 2, useGrouping: 'always' }), zl = x => nf(x) + ' zł';
 const licz = s => { s = String(s).replace(/\s/g, '').replace(',', '.'); return s === '' || isNaN(s) ? null : +s; }, wej = x => x == null || x === '' ? '' : String(x).replace('.', ',');
@@ -18,16 +18,18 @@ function promoOk(x) {
   for (const k in x.v || {}) { const w = x.v[k]; if (typeof w === 'boolean' || (typeof w === 'number' && isFinite(w))) v[k] = w; else if (w && typeof w === 'object') v[k] = Object.fromEntries(Object.keys(w).filter(m => M.test(m) && w[m]).map(m => [m, true])); }
   const t = a => (Array.isArray(a) ? a : []).slice(0, 20).map(String);
   return { id: String(x.id || nid()), typ: x.typ, bank: String(x.bank || ''), nazwa: String(x.nazwa || ''), kolor: /^#[0-9a-f]{6}$/i.test(x.kolor) ? x.kolor : null, v, link: /^https:\/\//.test(x.link) ? String(x.link) : '',
-    q: x.typ === 'bnp' ? { start: q.start } : x.typ === 'ing' ? { data: q.data, plan: q.plan === 'more' ? 'more' : 'go' } : { start: q.start, ile: Math.round(n(q.ile, 60)), kw: n(q.kw, 1e6), txn: Math.round(n(q.txn, 999)), wplyw: n(q.wplyw, 1e7), login: !!q.login, inne: t(q.inne), jKw: n(q.jKw, 1e6), jWar: t(q.jWar), jDo: D.test(q.jDo) ? q.jDo : null } };
+    q: x.typ === 'bnp' ? { start: q.start } : x.typ === 'ing' ? { data: q.data, plan: q.plan === 'more' ? 'more' : 'go' } : x.typ === 'pekao' ? {} : { start: q.start, ile: Math.round(n(q.ile, 60)), kw: n(q.kw, 1e6), txn: Math.round(n(q.txn, 999)), wplyw: n(q.wplyw, 1e7), login: !!q.login, inne: t(q.inne), jKw: n(q.jKw, 1e6), jWar: t(q.jWar), jDo: D.test(q.jDo) ? q.jDo : null } };
 }
 function sprawdz(o) {
   let l; if (o && o.app === 'promocje' && Array.isArray(o.promo)) l = o.promo; else if (o && (o.bnp || o.ing || o.months)) l = P.zeStarego(o); else throw new Error('To nie jest kopia aplikacji ani plik postępu z poprzedniego trackera.');
   l = l.map(promoOk).filter(Boolean); if (!l.length) throw new Error('W pliku nie ma żadnej promocji.');
-  return { app: 'promocje', v: 1, promo: l, kopia: D.test(o.kopia) ? o.kopia : null, zm: 0, stary: o.app !== 'promocje' };
+  return { app: 'promocje', v: 1, promo: l, kopia: D.test(o.kopia) ? o.kopia : null, zm: 0, pekao: o.pekao ? 1 : 0, stary: o.app !== 'promocje' };
 }
 const pustaBaza = () => ({ app: 'promocje', v: 1, promo: [], kopia: null, zm: 0 });
 let st, L, popr = null, U = { t: 'start', m: null, p: null, otw: {} };
-function wczytaj() { try { const s = localStorage.getItem(KL), o = s && JSON.parse(s); st = o && o.promo && o.promo.length ? { ...sprawdz(o), zm: +o.zm || 0 } : pustaBaza(); } catch (e) { localStorage.setItem(KL + '-uszkodzone', localStorage.getItem(KL) || ''); st = pustaBaza(); } }
+// jednorazowo dopisuje promocję Pekao do istniejących danych; usunięta ręcznie nie wraca
+function dopisz(s) { if (s.promo.length && !s.pekao) { s.pekao = 1; if (!s.promo.some(p => p.typ === 'pekao')) s.promo.push(promoOk({ typ: 'pekao', q: {} })); return true; } }
+function wczytaj() { try { const s = localStorage.getItem(KL), o = s && JSON.parse(s); st = o && o.promo && o.promo.length ? { ...sprawdz(o), zm: +o.zm || 0 } : pustaBaza(); } catch (e) { localStorage.setItem(KL + '-uszkodzone', localStorage.getItem(KL) || ''); st = pustaBaza(); } if (dopisz(st)) zapisz(); }
 function zapisz() { try { localStorage.setItem(KL, JSON.stringify(st)); return true; } catch (e) { toast('Nie udało się zapisać danych. Zrób kopię zapasową.'); return false; } }
 function zmien(f, t) { popr = JSON.stringify(st); f(st); st.zm = (st.zm || 0) + 1; const ok = zapisz(); rys(); if (t && ok) toast(t, true); }
 const naz = p => p.bank || P.W[p.typ].bank, tyt = p => p.nazwa || P.W[p.typ].nazwa, kol = p => p.kolor || P.W[p.typ].kolor, pr = id => L.find(c => c.p.id === id);
@@ -89,7 +91,7 @@ function ePowitanie() {
     `<section class="hero"><p class="g" style="font-size:24px">Przenieś postęp</p><p class="s">W starym trackerze na komputerze: Dane → Eksportuj postęp. Wybierz tu plik .json. Nie jest nigdzie wysyłany.</p><div class="rz"><button class="kn" data-a="import">Wybierz plik</button></div></section><h2>Albo zacznij od nowa</h2>${dodajL()}<p class="s" style="margin-top:14px">Wersja ${WER}.</p>`;
 }
 const mn = (a, t, s, v = '') => `<button class="w" data-a="${a}" data-v="${v}"><span class="m"><p class="b">${t}</p><p class="s" style="white-space:normal">${s}</p></span><span class="s">›</span></button>`;
-const dodajL = () => '<div class="lista">' + mn('nowa', 'BNP Paribas', 'Podróżnik z Aplikacją · do 1000 zł', 'bnp') + mn('nowa', 'ING', 'Mobilni zyskują · 18–25 lat · do 800 zł z poleceniem', 'ing') + mn('nowa', 'Własna promocja', 'Dowolny bank, kwoty i warunki', 'wlasna') + '</div>';
+const dodajL = () => '<div class="lista">' + mn('nowa', 'BNP Paribas', 'Podróżnik z Aplikacją · do 1000 zł', 'bnp') + mn('nowa', 'ING', 'Mobilni zyskują · 18–25 lat · do 800 zł z poleceniem', 'ing') + mn('nowa', 'Pekao', 'Polecaj Pekao · 100 zł', 'pekao') + mn('nowa', 'Własna promocja', 'Dowolny bank, kwoty i warunki', 'wlasna') + '</div>';
 function eStart() {
   if (!st.promo.length) return ePowitanie();
   const d = dzis(), mt = d.slice(0, 7), m = U.m || mt, zd = L.reduce((a, c) => a + c.zd, 0), mx = L.reduce((a, c) => a + c.max, 0), wy = L.reduce((a, c) => a + c.wyp, 0), str = L.reduce((a, c) => a + c.str, 0);
@@ -122,9 +124,7 @@ function eTerminy() {
 }
 const mt = (a, t, k = '', v = '') => `<button class="w mt ${k}" data-a="${a}" data-v="${esc(v)}"><span class="m b">${t}</span><span class="s">›</span></button>`;
 const KAT = {
-  dodaj: ['Dodaj promocję', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', dodajL],
-  dane: ['Dane', '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>', () => '<div class="lista">' + mt('kopiaM', 'Kopia zapasowa') + mt('import', 'Importuj plik') + '</div>'],
-  ust: ['Ustawienia', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', () => '<div class="lista">' + mt('icsM', 'Terminy do kalendarza') + L.map(c => mt('edytuj', 'Promocja ' + esc(naz(c.p)), '', c.p.id)).join('') + '</div>'],
+  dane: ['Dane', '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>', () => '<div class="lista">' + mt('kopiaM', 'Kopia zapasowa') + mt('import', 'Importuj plik') + mt('icsM', 'Terminy do kalendarza') + '</div>'],
   app: ['Aplikacja', '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/>', () => '<div class="lista">' + mt('oapp', 'O aplikacji') + mt('wyczysc', 'Usuń wszystkie dane', 'x') + '</div>']
 };
 function eWiecej() {
@@ -134,10 +134,11 @@ function eWiecej() {
 
 // ---------- formularze promocji ----------
 function fPromo(typ, p) {
-  const q = p ? p.q : {}, d = dzis(), w = P.W[typ], usun = p && (() => { U.p = null; zmien(s => { s.promo = s.promo.filter(x => x.id !== p.id); }, 'Usunięto promocję ' + naz(p)); });
+  const q = p ? p.q : {}, d = dzis(), w = P.W[typ], usun = p && (async () => { if (!await pytaj('Usunąć promocję ' + naz(p) + '?', 'Zniknie razem z postępem.', 'Usuń')) return; U.p = null; zmien(s => { s.promo = s.promo.filter(x => x.id !== p.id); }, 'Usunięto promocję ' + naz(p)); });
   const link = { k: 'link', l: 'Link do regulaminu (opcjonalnie)', t: 'url', v: p ? p.link : '', h: 'Zaczyna się od https://' };
   const zap = (o, w) => { if (w.link && !/^https:\/\//.test(w.link)) return 'Link musi się zaczynać od https://'; const n = promoOk({ id: p && p.id, typ, v: p ? p.v : {}, ...o, link: w.link }); if (!n) return 'Sprawdź daty.'; zmien(s => { s.promo = p ? s.promo.map(x => x.id === p.id ? n : x) : s.promo.concat(n); }, p ? 'Zapisano ustawienia' : 'Dodano promocję ' + naz(n)); if (!p) A.promo(n.id); };
   if (typ === 'bnp') return arkusz({ t: 'BNP Paribas', us: usun, pola: [{ k: 'start', l: 'Miesiąc przystąpienia', t: 'month', v: q.start || d.slice(0, 7), h: 'Pierwszy premiowany jest następny miesiąc.' }, link], ok: w => M.test(w.start) ? zap({ q: { start: w.start } }, w) : 'Podaj miesiąc w formacie RRRR-MM.' });
+  if (typ === 'pekao') return arkusz({ t: 'Pekao', us: usun, pola: [link], ok: w => zap({ q: {} }, w) });
   if (typ === 'ing') return arkusz({ t: 'ING', us: usun, pola: [{ k: 'data', l: 'Data złożenia wniosku', t: 'date', v: q.data || d }, { k: 'plan', l: 'Plan konta', t: 'sel', v: q.plan || 'go', o: [['go', 'ING Go – 0 zł/mies., start 100 zł'], ['more', 'More / Extra / Max – płatny, start 200 zł']] }, link],
     pod: w => w.data ? `Etap 1 do ${w.data > '2026-11-25' ? '28 lutego 2027' : '31 grudnia 2026'}, potem 6 miesięcy od ${w.data > '2026-11-25' ? 'marca' : 'stycznia'} 2027.${w.plan === 'more' ? '<br><span class="zle">Plan More kosztuje 25 zł/mies., a premia jest wyższa tylko o 100 zł.</span>' : ''}` : '', ok: w => w.data ? zap({ q: { data: w.data, plan: w.plan } }, w) : 'Podaj datę wniosku.' });
   const lista = s => s.split(/[;\n]/).map(x => x.trim()).filter(Boolean);
@@ -156,7 +157,7 @@ async function plikWybrany(f) {
     let o; try { o = JSON.parse(t); } catch (e) { throw new Error('Nieobsługiwany plik. Wybierz plik .json.'); }
     const n = sprawdz(o); $('#pytanie').close(); await new Promise(r => setTimeout(r, 30)); const nn = n.promo.map(naz).join(', ');
     if (st.promo.length && !await pytaj('Zastąpić obecne dane?', `W pliku: ${esc(nn)}. ${n.stary ? 'Promocje BNP i ING zostaną zastąpione, własne zostają.' : 'Wszystkie obecne promocje zostaną zastąpione.'}`, 'Zastąp')) return;
-    popr = JSON.stringify(st); if (n.stary) n.promo = n.promo.concat(st.promo.filter(p => !n.promo.some(x => x.typ === p.typ))); delete n.stary; st = n; if (zapisz()) { U.t = 'start'; U.p = null; rys(1); toast('Zaimportowano: ' + nn, true); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
+    popr = JSON.stringify(st); if (n.stary) n.promo = n.promo.concat(st.promo.filter(p => !n.promo.some(x => x.typ === p.typ))); if (n.stary) n.pekao = st.pekao; delete n.stary; dopisz(n); st = n; if (zapisz()) { U.t = 'start'; U.p = null; rys(1); toast('Zaimportowano: ' + nn, true); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
   } catch (e) { info('Nie udało się wczytać pliku', `${e.message || e} (${f.name}, wersja ${WER})`, 1); }
 }
 ['change', 'input'].forEach(z => $('#plik').addEventListener(z, () => { const i = $('#plik'), f = i.files[0]; if (f && i.ost !== f) { i.ost = f; plikWybrany(f); } }));

@@ -4,6 +4,6 @@ Aplikacja PWA do pilnowania warunków promocji bankowych: zadania na miesiąc, t
 
 - `silnik.js` – reguły promocji (szablony BNP, ING i własne), kwoty, terminy, import
 - `app.js`, `style.css`, `index.html` – ekrany
-- `sw.js` – tryb offline; po każdej zmianie plików podnieś numer `promocje-3` (i `WER` w `app.js`)
+- `sw.js` – tryb offline; po każdej zmianie plików podnieś numer `promocje-4` (i `WER` w `app.js`)
 
 Nieoficjalny tracker. W razie wątpliwości rozstrzyga regulamin banku. Nie dodawaj do repozytorium kopii zapasowych `.json`.

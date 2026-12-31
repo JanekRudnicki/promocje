@@ -1,5 +1,5 @@
 'use strict';
-const P = Promo, WER = 2, KL = 'promocje', $ = q => document.querySelector(q);
+const P = Promo, WER = 3, KL = 'promocje', $ = q => document.querySelector(q);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = x => x.toLocaleString('pl-PL', { maximumFractionDigits: 2, useGrouping: 'always' }), zl = x => nf(x) + ' zł';
 const licz = s => { s = String(s).replace(/\s/g, '').replace(',', '.'); return s === '' || isNaN(s) ? null : +s; }, wej = x => x == null || x === '' ? '' : String(x).replace('.', ',');

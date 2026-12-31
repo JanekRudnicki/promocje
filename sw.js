@@ -1,5 +1,5 @@
 // Tryb offline. Po każdej zmianie plików aplikacji podnieś numer wersji.
-const W = 'promocje-2';
+const W = 'promocje-3';
 const PLIKI = ['./','index.html','style.css','silnik.js','app.js','manifest.webmanifest','ikona-180.png','ikona-192.png','ikona-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(W).then(c => c.addAll(PLIKI.map(p => new Request(p, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('promocje-') && x !== W).map(x => caches.delete(x)))).then(() => self.clients.claim())));

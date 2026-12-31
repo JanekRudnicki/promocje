@@ -1,5 +1,5 @@
 'use strict';
-const P = Promo, WER = 1, KL = 'promocje', $ = q => document.querySelector(q);
+const P = Promo, WER = 2, KL = 'promocje', $ = q => document.querySelector(q);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = x => x.toLocaleString('pl-PL', { maximumFractionDigits: 2, useGrouping: 'always' }), zl = x => nf(x) + ' zł';
 const licz = s => { s = String(s).replace(/\s/g, '').replace(',', '.'); return s === '' || isNaN(s) ? null : +s; }, wej = x => x == null || x === '' ? '' : String(x).replace('.', ',');
@@ -104,14 +104,12 @@ function eStart() {
       return `<div class="et"><div class="eh"><span><b>${esc(x.id[0] === 'm' ? x.sub : x.n)}</b><br><span class="s">${x.kw ? zl(x.kw) + ' · ' : ''}do ${dl(x.do)}</span></span><span class="r b ${k}">${t}</span></div>${x.czeka ? '<p class="s">Warunki spełnione, ale premia zależy od zaliczenia etapu 1.</p>' : ''}${sch ? `<button class="zam" data-a="otw" data-v="${esc(c.p.id + x.id)}">Pokaż warunki</button>` : war(c, x, true)}</div>`; }).join('') + '</section>';
   }
   if (!jest) o += '<div class="ka pusto">W tym miesiącu nie ma warunków do spełnienia.</div>';
-  const t = P.terminy(L, d).filter(x => x.r !== 'wyp').slice(0, 4); if (t.length) o += '<h2>Najbliższe terminy</h2><div class="lista">' + t.map(wTerm).join('') + '</div>';
-  if (L.some(c => c.p.typ === 'bnp' && !c.kon) && L.some(c => c.p.typ === 'ing' && !c.kon)) o += '<h2>Jedna kwota w obu bankach</h2><section class="ka"><p>Wypłata w innym banku → <b>1000 zł do BNP</b> → <b>1000 zł z BNP do ING</b> → z powrotem do banku z wypłatą.</p><p class="s" style="margin-top:6px">Oba banki liczą tylko wpływy z zewnątrz, więc przelew z innego banku liczy się w obu.</p></section>';
   return o;
 }
 const wTerm = x => { const n = P.diffD(x.d, dzis()); return `<button class="w" data-a="promo" data-v="${esc(x.p.id)}"><span class="kd"><b>${+x.d.slice(8)}</b><small>${P.MC[+x.d.slice(5, 7) - 1].slice(0, 3).toLowerCase()}</small></span>${kropka(x.p)}<span class="m"><p class="b" style="white-space:normal">${esc(x.t)}</p><p class="s">${esc(naz(x.p))}${x.kw ? ' · ' + zl(x.kw) : ''}</p></span><span class="r s ${n <= 7 && x.r !== 'wyp' ? 'zle b' : ''}">${za(x.d)}</span></button>`; };
 function ePromo() {
   if (U.p && pr(U.p)) return eSzcz(pr(U.p));
-  return nagl('Banki', `${L.length} ${odm(L.length, 'promocja', 'promocje', 'promocji')}`) + L.map(c => `<button class="ka blok" data-a="promo" data-v="${esc(c.p.id)}"><span class="eh"><span>${kropka(c.p)} <b>${esc(naz(c.p))}</b><br><span class="s">${esc(tyt(c.p))}</span></span><span class="r"><b class="sr">${zl(c.zd)}</b><br><span class="s">z ${zl(c.max)}</span></span></span>${pasek(c)}<span class="s">${c.kon ? 'Zakończona' : `${c.e.filter(e => e.ok).length} z ${c.e.length} etapów`}${c.str ? ` · stracone ${zl(c.str)}` : ''}${c.wyp ? ` · wypłacone ${zl(c.wyp)}` : ''}</span></button>`).join('') + '<h2>Dodaj promocję</h2>' + dodajL();
+  return nagl('Banki') + (L.length ? '' : '<div class="ka pusto">Nie masz jeszcze promocji.</div>') + L.map(c => `<button class="ka blok" data-a="promo" data-v="${esc(c.p.id)}"><span class="eh"><span>${kropka(c.p)} <b>${esc(naz(c.p))}</b><br><span class="s">${esc(tyt(c.p))}</span></span><span class="r"><b class="sr">${zl(c.zd)}</b><br><span class="s">z ${zl(c.max)}</span></span></span>${pasek(c)}<span class="s">${c.kon ? 'Zakończona' : `${c.e.filter(e => e.ok).length} z ${c.e.length} etapów`}${c.str ? ` · stracone ${zl(c.str)}` : ''}${c.wyp ? ` · wypłacone ${zl(c.wyp)}` : ''}</span></button>`).join('');
 }
 function eSzcz(c) {
   const p = c.p, i = P.W[p.typ].info;
@@ -120,10 +118,19 @@ function eSzcz(c) {
 }
 function eTerminy() {
   const t = P.terminy(L, dzis()), a = t.filter(x => x.r !== 'wyp'), b = t.filter(x => x.r === 'wyp');
-  return nagl('Terminy', a.length ? `Najbliższy ${za(a[0].d)}` : 'Brak otwartych terminów') + (t.length ? '<div class="rz" style="margin:0 0 14px"><button class="kn" data-a="icsM">Dodaj do kalendarza</button></div>' : '<div class="pusto">Tu pojawią się końce miesięcy, terminy warunków i wypłaty premii.</div>') + (a.length ? '<h2>Do spełnienia</h2><div class="lista">' + a.map(wTerm).join('') + '</div>' : '') + (b.length ? '<h2>Oczekiwane wypłaty</h2><div class="lista">' + b.map(wTerm).join('') + '</div><p class="s" style="margin-top:10px">Gdy premia wpłynie, zaznacz to w szczegółach promocji.</p>' : '');
+  return nagl('Terminy') + (t.length ? '' : '<div class="ka pusto">Brak terminów.</div>') + (a.length ? '<h2>Do spełnienia</h2><div class="lista">' + a.map(wTerm).join('') + '</div>' : '') + (b.length ? '<h2>Oczekiwane wypłaty</h2><div class="lista">' + b.map(wTerm).join('') + '</div>' : '');
 }
-const mt = (a, t, k = '') => `<button class="w mt ${k}" data-a="${a}"><span class="m b">${t}</span><span class="s">›</span></button>`;
-const eWiecej = () => nagl('Więcej') + '<div class="lista">' + mt('kopiaM', 'Kopia zapasowa') + mt('import', 'Importuj plik') + mt('icsM', 'Terminy do kalendarza') + '</div><h2>Aplikacja</h2><div class="lista">' + mt('oapp', 'O aplikacji') + mt('wyczysc', 'Usuń wszystkie dane', 'x') + '</div>';
+const mt = (a, t, k = '', v = '') => `<button class="w mt ${k}" data-a="${a}" data-v="${esc(v)}"><span class="m b">${t}</span><span class="s">›</span></button>`;
+const KAT = {
+  dodaj: ['Dodaj promocję', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', dodajL],
+  dane: ['Dane', '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>', () => '<div class="lista">' + mt('kopiaM', 'Kopia zapasowa') + mt('import', 'Importuj plik') + '</div>'],
+  ust: ['Ustawienia', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', () => '<div class="lista">' + mt('icsM', 'Terminy do kalendarza') + L.map(c => mt('edytuj', 'Promocja ' + esc(naz(c.p)), '', c.p.id)).join('') + '</div>'],
+  app: ['Aplikacja', '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/>', () => '<div class="lista">' + mt('oapp', 'O aplikacji') + mt('wyczysc', 'Usuń wszystkie dane', 'x') + '</div>']
+};
+function eWiecej() {
+  const k = KAT[U.pod]; if (k) return nagl(k[0], '', '<button class="zam" data-a="kat" data-v="">Wróć</button>') + k[2]();
+  return nagl('Więcej') + '<div class="kaf">' + Object.entries(KAT).map(([v, [t, i]]) => `<button data-a="kat" data-v="${v}"><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg>${v === 'app' ? `<small>v${WER}</small>` : ''}<b>${t}</b></button>`).join('') + '</div>';
+}
 
 // ---------- formularze promocji ----------
 function fPromo(typ, p) {
@@ -154,7 +161,7 @@ async function plikWybrany(f) {
 }
 ['change', 'input'].forEach(z => $('#plik').addEventListener(z, () => { const i = $('#plik'), f = i.files[0]; if (f && i.ost !== f) { i.ost = f; plikWybrany(f); } }));
 const A = {
-  tab: v => { $('#toast').classList.remove('on'); U.t = v; U.p = null; rys(1); }, zamknij, cofnij: () => { if (popr) { st = JSON.parse(popr); popr = null; zapisz(); rys(); toast('Cofnięto'); } }, usunF: () => { const f = form.us; zamknij(); f(); },
+  tab: v => { $('#toast').classList.remove('on'); U.t = v; U.p = null; U.pod = null; rys(1); }, kat: v => { U.pod = v || null; rys(1); }, zamknij, cofnij: () => { if (popr) { st = JSON.parse(popr); popr = null; zapisz(); rys(); toast('Cofnięto'); } }, usunF: () => { const f = form.us; zamknij(); f(); },
   mies: v => { U.m = +v ? P.addM(U.m || dzis().slice(0, 7), +v) : null; rys(); }, otw: v => { U.otw[v] = !U.otw[v]; rys(); }, wroc: () => { U.p = null; rys(1); },
   promo: v => { U.t = 'promo'; U.p = v; pr(v).e.forEach(e => { if (e.st === 'now' && e.od) U.otw[v + e.id] = 1; }); rys(1); },
   chk: v => { const [id, e, z] = v.split('|'), b = pr(id).e.find(x => x.id === e).z.find(x => x.k === z).b; ust(v, w => b ? (w === false ? undefined : false) : w ? undefined : true); },
@@ -171,14 +178,29 @@ const A = {
   wyczysc: async () => { if (await pytaj('Usunąć wszystkie dane?', 'Znikną wszystkie promocje i postęp. Bez kopii zapasowej nie da się ich później odzyskać.', 'Usuń')) { popr = JSON.stringify(st); st = pustaBaza(); zapisz(); U = { t: 'start', m: null, p: null, otw: {} }; rys(1); toast('Usunięto dane', true); } }
 };
 document.addEventListener('click', e => { const x = e.target.closest('[data-a]'); if (x && A[x.dataset.a]) { e.preventDefault(); A[x.dataset.a](x.dataset.v); } });
+// kliknięcie: element ugina się i sprężyście wraca (także ten narysowany na nowo)
+document.addEventListener('touchstart', () => {}, { passive: true }); // Safari włącza :active dopiero z tym nasłuchem
+document.addEventListener('click', e => {
+  let x = e.target.closest('button,a.kn,tr[data-a]'); if (!x || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!x.isConnected && x.dataset.a) x = document.querySelector(`[data-a="${CSS.escape(x.dataset.a)}"][data-v="${CSS.escape(x.dataset.v || '')}"]`);
+  if (!x || !x.offsetWidth) return;
+  const k = 1 - Math.min(.09, 14 / x.offsetWidth);
+  x.animate([{ scale: 1 }, { scale: k, offset: .28 }, { scale: 1 + (1 - k) * .4, offset: .62 }, { scale: 1 }], { duration: 380, easing: 'ease-out' });
+  if (x.closest('nav')) x.querySelector('svg').animate([{ transform: 'scale(.75)' }, { transform: 'scale(1.22)', offset: .5 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+});
 const IK = { start: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', promo: '<path d="M4 10l8-5 8 5H4zM6 10v7M10 10v7M14 10v7M18 10v7M4 19h16"/>', terminy: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>', wiecej: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>' };
 function rys(gora) {
   const d = dzis(); L = st.promo.map(p => P.licz(p, d)); $('#ekran').innerHTML = { start: eStart, promo: ePromo, terminy: eTerminy, wiecej: eWiecej }[U.t]();
   const Z = [['start', 'Do zrobienia'], ['promo', 'Banki'], ['terminy', 'Terminy'], ['wiecej', 'Więcej']], n = $('#tab');
   if (!n.children.length) n.innerHTML = '<i class="soczewka" aria-hidden="true"></i>' + Z.map(([k, t]) => `<button data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IK[k]}</svg>${t}</button>`).join('');
   n.querySelectorAll('button').forEach(b => { const w = b.dataset.v === U.t; b.classList.toggle('on', w); w ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }); n.style.setProperty('--i', Z.findIndex(z => z[0] === U.t));
-  if (gora) scrollTo(0, 0);
+  if (gora) { $('#ekran').scrollTop = 0; n.classList.remove('mini'); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('#ekran').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
 }
+// pasek zwija się przy przewijaniu w dół i wraca przy przewijaniu w górę
+let py = 0; $('#ekran').addEventListener('scroll', () => { const e = $('#ekran'), y = Math.max(0, e.scrollTop), n = $('#tab'), dol = e.scrollHeight - e.clientHeight - y < 40; if (y < 60 || dol) n.classList.remove('mini'); else if (y > py + 6) n.classList.add('mini'); else if (y < py - 6) n.classList.remove('mini'); py = y; }, { passive: true });
+// iOS przesuwa stronę przy klawiaturze i czasem jej nie cofa – sama strona nigdy nie powinna być przewinięta
+const wyrownaj = () => setTimeout(() => { if ((scrollX || scrollY) && !/^(INPUT|SELECT)$/.test((document.activeElement || {}).tagName)) scrollTo(0, 0); }, 60);
+document.addEventListener('focusout', wyrownaj); $('#arkusz').addEventListener('close', wyrownaj); if (window.visualViewport) visualViewport.addEventListener('resize', wyrownaj);
 let ost = dzis(); document.addEventListener('visibilitychange', () => { if (!document.hidden && dzis() !== ost && !form) { ost = dzis(); rys(); } });
 wczytaj(); rys();
 if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!form && !$('#pytanie').open) location.reload(); });
